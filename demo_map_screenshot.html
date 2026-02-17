@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contoh Peta Interaktif - Coffee Shop Jakarta</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            overflow: hidden;
+        }
+        
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #2196F3 0%, #1976D2 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            position: relative;
+            z-index: 1000;
+        }
+        
+        .header h1 {
+            font-size: 32px;
+            margin-bottom: 5px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .header p {
+            font-size: 16px;
+            opacity: 0.95;
+        }
+        
+        /* Container */
+        .container {
+            display: flex;
+            height: calc(100vh - 90px);
+        }
+        
+        /* Sidebar */
+        .sidebar {
+            width: 380px;
+            background: #ffffff;
+            overflow-y: auto;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+            z-index: 999;
+        }
+        
+        .sidebar-header {
+            background: linear-gradient(135deg, #4CAF50 0%, #388E3C 100%);
+            color: white;
+            padding: 20px;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        
+        .sidebar-header h2 {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+        
+        .sidebar-header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        
+        .shop-list {
+            padding: 15px;
+        }
+        
+        .shop-card {
+            background: white;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid #e0e0e0;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        
+        .shop-card:hover {
+            border-color: #2196F3;
+            transform: translateY(-3px);
+            box-shadow: 0 6px 16px rgba(33, 150, 243, 0.2);
+        }
+        
+        .shop-card.active {
+            border-color: #4CAF50;
+            background: #E8F5E9;
+        }
+        
+        .shop-number {
+            display: inline-block;
+            background: #2196F3;
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 30px;
+            font-weight: bold;
+            margin-right: 10px;
+            font-size: 14px;
+        }
+        
+        .shop-card h3 {
+            color: #1976D2;
+            font-size: 18px;
+            margin-bottom: 10px;
+            display: inline-block;
+        }
+        
+        .shop-card p {
+            font-size: 14px;
+            color: #666;
+            margin: 6px 0;
+            line-height: 1.5;
+        }
+        
+        .shop-card .address {
+            color: #444;
+            font-weight: 500;
+        }
+        
+        .shop-card .hours {
+            color: #4CAF50;
+            font-weight: bold;
+        }
+        
+        .shop-card .phone {
+            color: #FF9800;
+            font-weight: 500;
+        }
+        
+        .shop-card .distance {
+            background: #FFF3E0;
+            color: #F57C00;
+            padding: 4px 12px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: bold;
+            display: inline-block;
+            margin-top: 8px;
+        }
+        
+        /* Map */
+        #map {
+            flex: 1;
+            height: 100%;
+            position: relative;
+        }
+        
+        /* Custom popup styling */
+        .leaflet-popup-content-wrapper {
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+        }
+        
+        .popup-content {
+            min-width: 250px;
+        }
+        
+        .popup-content h3 {
+            color: #1976D2;
+            margin-bottom: 12px;
+            font-size: 18px;
+            border-bottom: 2px solid #2196F3;
+            padding-bottom: 8px;
+        }
+        
+        .popup-content p {
+            margin: 8px 0;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        
+        .popup-content strong {
+            color: #333;
+        }
+        
+        .popup-content a {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 8px 16px;
+            background: #4CAF50;
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+        
+        .popup-content a:hover {
+            background: #388E3C;
+        }
+        
+        /* Search box */
+        .search-box {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            background: white;
+            padding: 12px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+        
+        .search-box input {
+            padding: 10px 15px;
+            border: 2px solid #2196F3;
+            border-radius: 6px;
+            width: 280px;
+            font-size: 14px;
+            outline: none;
+        }
+        
+        .search-box input:focus {
+            border-color: #1976D2;
+            box-shadow: 0 0 8px rgba(33, 150, 243, 0.3);
+        }
+        
+        /* Legend */
+        .legend {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            z-index: 1000;
+        }
+        
+        .legend h4 {
+            margin: 0 0 10px 0;
+            color: #333;
+            font-size: 14px;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin: 6px 0;
+            font-size: 13px;
+        }
+        
+        .legend-icon {
+            width: 24px;
+            height: 24px;
+            margin-right: 8px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+        
+        /* Loading animation */
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .loading {
+            animation: pulse 1.5s infinite;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>☕ Kopi Nusantara - Store Locator</h1>
+        <p>Temukan cabang terdekat dengan mudah • Klik marker atau daftar untuk info lengkap</p>
+    </div>
+    
+    <div class="container">
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h2>📍 Daftar Cabang</h2>
+                <p>5 Lokasi di Jakarta</p>
+            </div>
+            <div class="shop-list" id="shop-list"></div>
+        </div>
+        
+        <div id="map">
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="🔍 Cari cabang atau lokasi...">
+            </div>
+            
+            <div class="legend">
+                <h4>📌 Keterangan</h4>
+                <div class="legend-item">
+                    <div class="legend-icon" style="background: #2196F3; color: white;">☕</div>
+                    <span>Cabang Kopi Nusantara</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-icon" style="background: rgba(33, 150, 243, 0.2); border: 2px dashed #2196F3;"></div>
+                    <span>Area Coverage 3 km</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leaflet JavaScript -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <script>
+        // DATA - Coffee shop locations di Jakarta
+        const coffeeShops = [
+            {
+                id: 1,
+                name: "Kopi Nusantara Menteng",
+                address: "Jl. H.O.S. Cokroaminoto No. 88, Menteng",
+                hours: "07:00 - 22:00",
+                phone: "021-3192-4567",
+                specialty: "Specialty Coffee & Brunch",
+                lat: -6.1944,
+                lng: 106.8311,
+                distance: "2.1 km"
+            },
+            {
+                id: 2,
+                name: "Kopi Nusantara Senopati",
+                address: "Jl. Senopati Raya No. 45, Kebayoran Baru",
+                hours: "08:00 - 23:00",
+                phone: "021-7209-8765",
+                specialty: "Coworking Space & Premium Coffee",
+                lat: -6.2341,
+                lng: 106.8098,
+                distance: "4.5 km"
+            },
+            {
+                id: 3,
+                name: "Kopi Nusantara SCBD",
+                address: "Jl. Jend. Sudirman Kav. 52-53, SCBD",
+                hours: "06:30 - 21:00",
+                phone: "021-5795-3210",
+                specialty: "Express Service & To-Go",
+                lat: -6.2253,
+                lng: 106.8089,
+                distance: "3.8 km"
+            },
+            {
+                id: 4,
+                name: "Kopi Nusantara Kemang",
+                address: "Jl. Kemang Raya No. 12B, Mampang",
+                hours: "09:00 - 00:00",
+                phone: "021-7179-6543",
+                specialty: "Late Night Coffee & Live Music",
+                lat: -6.2615,
+                lng: 106.8165,
+                distance: "6.2 km"
+            },
+            {
+                id: 5,
+                name: "Kopi Nusantara Thamrin",
+                address: "Jl. M.H. Thamrin No. 28-30, Menteng",
+                hours: "07:00 - 21:00",
+                phone: "021-3923-1234",
+                specialty: "Business Meetings & Coffee Bar",
+                lat: -6.1869,
+                lng: 106.8230,
+                distance: "1.5 km"
+            }
+        ];
+
+        // Initialize map centered on Jakarta
+        const map = L.map('map').setView([-6.2088, 106.8456], 12);
+
+        // Add tile layer (OpenStreetMap)
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors',
+            maxZoom: 19
+        }).addTo(map);
+
+        // Custom coffee icon
+        const coffeeIcon = L.divIcon({
+            className: 'custom-coffee-icon',
+            html: `<div style="
+                background: linear-gradient(135deg, #2196F3 0%, #1976D2 100%);
+                color: white;
+                width: 40px;
+                height: 40px;
+                border-radius: 50%;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 22px;
+                border: 3px solid white;
+                box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+                cursor: pointer;
+                transition: transform 0.2s;
+            ">☕</div>`,
+            iconSize: [40, 40],
+            iconAnchor: [20, 20],
+            popupAnchor: [0, -20]
+        });
+
+        // Store markers
+        const markers = [];
+        const shopCards = [];
+
+        // Create markers and sidebar items
+        coffeeShops.forEach((shop, index) => {
+            // Create marker
+            const marker = L.marker([shop.lat, shop.lng], { icon: coffeeIcon })
+                .addTo(map);
+            
+            // Popup content
+            const popupContent = `
+                <div class="popup-content">
+                    <h3>${shop.name}</h3>
+                    <p><strong>📍 Alamat:</strong><br>${shop.address}</p>
+                    <p><strong>🕒 Jam Buka:</strong> ${shop.hours}</p>
+                    <p><strong>📞 Telepon:</strong> ${shop.phone}</p>
+                    <p><strong>⭐ Spesialisasi:</strong> ${shop.specialty}</p>
+                    <p><strong>📏 Jarak:</strong> ${shop.distance}</p>
+                    <a href="https://www.google.com/maps/dir/?api=1&destination=${shop.lat},${shop.lng}" target="_blank">
+                        Dapatkan Arah →
+                    </a>
+                </div>
+            `;
+            
+            marker.bindPopup(popupContent, {
+                maxWidth: 300,
+                className: 'custom-popup'
+            });
+
+            // Add click event to zoom
+            marker.on('click', function() {
+                map.setView([shop.lat, shop.lng], 15);
+                highlightCard(shop.id);
+            });
+
+            markers.push({ marker, shop });
+
+            // Create sidebar card
+            const card = document.createElement('div');
+            card.className = 'shop-card';
+            card.id = `shop-${shop.id}`;
+            card.innerHTML = `
+                <span class="shop-number">${index + 1}</span>
+                <h3>${shop.name}</h3>
+                <p class="address">📍 ${shop.address}</p>
+                <p class="hours">🕒 ${shop.hours}</p>
+                <p class="phone">📞 ${shop.phone}</p>
+                <p>⭐ ${shop.specialty}</p>
+                <span class="distance">📏 ${shop.distance}</span>
+            `;
+            
+            // Add click event
+            card.addEventListener('click', () => {
+                map.setView([shop.lat, shop.lng], 15);
+                marker.openPopup();
+                highlightCard(shop.id);
+            });
+            
+            document.getElementById('shop-list').appendChild(card);
+            shopCards.push({ card, shop });
+        });
+
+        // Highlight active card
+        function highlightCard(shopId) {
+            shopCards.forEach(({ card, shop }) => {
+                if (shop.id === shopId) {
+                    card.classList.add('active');
+                    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                } else {
+                    card.classList.remove('active');
+                }
+            });
+        }
+
+        // Add coverage circles for first 2 locations
+        L.circle([coffeeShops[0].lat, coffeeShops[0].lng], {
+            color: '#2196F3',
+            fillColor: '#2196F3',
+            fillOpacity: 0.15,
+            radius: 3000, // 3 km
+            weight: 2,
+            dashArray: '5, 10'
+        }).addTo(map);
+
+        L.circle([coffeeShops[1].lat, coffeeShops[1].lng], {
+            color: '#2196F3',
+            fillColor: '#2196F3',
+            fillOpacity: 0.15,
+            radius: 3000,
+            weight: 2,
+            dashArray: '5, 10'
+        }).addTo(map);
+
+        // Search functionality
+        const searchInput = document.getElementById('searchInput');
+        searchInput.addEventListener('input', (e) => {
+            const searchTerm = e.target.value.toLowerCase();
+            
+            shopCards.forEach(({ card, shop }) => {
+                const searchableText = `${shop.name} ${shop.address} ${shop.specialty}`.toLowerCase();
+                
+                if (searchableText.includes(searchTerm)) {
+                    card.style.display = 'block';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        });
+
+        // Fit map to show all markers
+        const group = L.featureGroup(markers.map(m => m.marker));
+        map.fitBounds(group.getBounds().pad(0.1));
+
+        // Add scale control
+        L.control.scale({
+            metric: true,
+            imperial: false,
+            position: 'bottomleft'
+        }).addTo(map);
+
+        // Welcome message (auto open first marker after 1 second)
+        setTimeout(() => {
+            markers[0].marker.openPopup();
+            highlightCard(1);
+        }, 1000);
+    </script>
+</body>
+</html>
